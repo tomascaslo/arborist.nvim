@@ -74,13 +74,20 @@ function M.normalize_trees(decoded)
   if type(decoded) ~= "table" then
     return {}
   end
-  if decoded.items == nil then
-    return decoded
+  -- JSON null decodes to vim.NIL, which is truthy (e.g. detached worktrees have branch = null)
+  local function str(v)
+    return type(v) == "string" and v or nil
   end
   local trees = {}
+  if decoded.items == nil then
+    for _, t in ipairs(decoded) do
+      table.insert(trees, { branch = str(t.branch), path = str(t.path) })
+    end
+    return trees
+  end
   for _, item in ipairs(decoded.items) do
     local wt = type(item.worktree) == "table" and item.worktree or {}
-    table.insert(trees, { branch = item.branch, path = wt.path })
+    table.insert(trees, { branch = str(item.branch), path = str(wt.path) })
   end
   return trees
 end

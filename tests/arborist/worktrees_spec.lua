@@ -108,6 +108,20 @@ describe("worktrees", function()
       assert.same({ { branch = "remote-only" } }, worktrees.normalize_trees(decoded))
     end)
 
+    it("drops JSON null fields so they are not truthy", function()
+      local decoded = {
+        schema = 2,
+        items = {
+          { branch = vim.NIL, worktree = { path = "/repo/detached" } },
+          { branch = "feature", worktree = vim.NIL },
+        },
+      }
+      local trees = worktrees.normalize_trees(decoded)
+      assert.same({ { path = "/repo/detached" }, { branch = "feature" } }, trees)
+      assert.is_nil(worktrees.match_worktree(trees, "feature"))
+      assert.same({ { path = "/repo/x" } }, worktrees.normalize_trees({ { branch = vim.NIL, path = "/repo/x" } }))
+    end)
+
     it("returns an empty list for non-table input", function()
       assert.same({}, worktrees.normalize_trees(vim.NIL))
     end)
